@@ -1,0 +1,124 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "modeleon"
+version = "0.2.5"
+description = "Financial Model Engineering — Python code compiles to live Excel formulas"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Modeleon", email = "admin@modeleon.ai"}]
+readme = "README.md"
+keywords = [
+    "financial-modeling",
+    "excel",
+    "openpyxl",
+    "formulas",
+    "spreadsheet",
+    "forecasting",
+    "finance",
+    "dsl",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Office/Business :: Financial :: Spreadsheet",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = [
+    "openpyxl>=3.1",
+    "numpy>=1.26",
+    "python-dateutil>=2.8",
+]
+
+[project.urls]
+Homepage = "https://modeleon.ai"
+Repository = "https://github.com/modeleonai/modeleon"
+Documentation = "https://github.com/modeleonai/modeleon#readme"
+Changelog = "https://github.com/modeleonai/modeleon/blob/main/CHANGELOG.md"
+Issues = "https://github.com/modeleonai/modeleon/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.0",
+    "ruff>=0.4",
+    "mypy>=1.10",
+]
+
+[project.entry-points."modeleon.plugins"]
+# Extensions register here, e.g.  myext = "myext.plugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/modeleon"]
+
+# Sdist contents — keep README, LICENSE, NOTICE, CHANGELOG,
+# CONTRIBUTING, pyproject.toml, src/, tests/, examples/. Exclude
+# assistant notes (CLAUDE.md), notebooks (large + non-essential for
+# distribution), build artifacts, and any stray xlsx outputs.
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "CLAUDE.md",
+    "notebooks/",
+    "assets/",
+    "*.xlsx",
+    "**/__pycache__",
+    "**/.pytest_cache",
+    "**/.ruff_cache",
+    "**/.mypy_cache",
+    "dist/",
+    "build/",
+    "*.egg-info/",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# The rule set is pinned so a new ruff release cannot turn on new
+# default rules underneath the project.
+select = ["E4", "E7", "E9", "F"]
+# N802: function name should be lowercase.
+# We deliberately use Excel casing (SUM, MAX, MIN, AVERAGE, ABS, ROUND, INT, MOD, IF)
+# for the public helpers so ``mo.SUM(revenues)`` reads the same as the
+# ``=SUM(...)`` cell it compiles to — Python-Excel parity is the thesis.
+ignore = ["N802"]
+
+[tool.ruff.lint.per-file-ignores]
+# F841: unused local variables. Tests routinely assign Variables to
+#   locals (``revenue = mo.Variable(...)``) for frame introspection to
+#   pick up the name; many of those are not read again in the test body.
+# E702: multi-statement on one line. Tests use it for compact setup.
+# F401: unused imports. Some tests import fixtures for re-export.
+"tests/**/*.py" = ["F841", "E702", "F401"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+# Engine-wide opt-out for the four "annotation gap" categories. These
+# are style — annotating every helper, container generic, and Any-return
+# would touch ~150 spots without catching real bugs. The bug-finding
+# strict checks (assignment, arg-type, call-arg, union-attr, operator,
+# return-value, override, attr-defined) stay on. Ratchet up category-by-
+# category as files get incrementally annotated.
+disable_error_code = [
+    "no-untyped-def",
+    "no-untyped-call",
+    "type-arg",
+    "no-any-return",
+]
